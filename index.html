@@ -1,0 +1,182 @@
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;background:#101922;color:#f6f1dc;font:14px system-ui,sans-serif}main{max-width:520px;margin:auto;padding:14px 10px 18px;container-type:inline-size}button,select{color:inherit;background:#22313e;border:1px solid #3c4e59;border-radius:9px;padding:9px;font:inherit;touch-action:manipulation;cursor:pointer}button:disabled{opacity:.42}button:active{filter:brightness(1.3)}header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}h1{font:700 26px serif;letter-spacing:.18em;margin:0}small{color:#d7ba81;font:10px monospace;letter-spacing:.16em}header{margin:0 3px 13px}select{font-size:13px}.row>b{font-size:16px}.blue{color:#75def2}.gold{color:#ffb06b}#board{position:relative;aspect-ratio:1;margin:12px 0;background:#101820;box-shadow:0 0 0 3px #42515c;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(7,1fr);border-radius:7px;isolation:isolate}.cell{position:relative;background:#253441;border:1px solid #14212c;border-radius:5px;padding:0;display:grid;place-items:center}.cell:nth-child(even){background:#293a47}.dead{opacity:.38}.air:before{content:"";position:absolute;width:52%;height:52%;border-radius:50%;border:1.5px solid #d9bf7f;box-shadow:0 0 10px #ffcc6333,inset 0 0 8px #ffd56844;background:radial-gradient(#ffe2a0 15%,transparent 19%)}.air:after{content:"";position:absolute;inset:1px;border:1px dashed #ffdf90;border-radius:5px}.man{position:relative;width:84%;height:84%;border-radius:50%;display:grid;place-items:center;color:#0c2029;font-size:3.85cqw;font-weight:800;letter-spacing:-.05em;background:linear-gradient(145deg,#b5f4ff,#59becf);box-shadow:inset 0 -3px #0003,0 2px 3px #0006}.p1{background:linear-gradient(145deg,#ffda98,#f18a54);border-radius:28%}.man i{position:absolute;top:8%;height:11%;width:30%;border-radius:5px;background:var(--c);box-shadow:0 0 0 1px #0003}.man em{position:absolute;bottom:5%;font:700 2.3cqw system-ui}.hit{box-shadow:inset 0 0 0 2px #76e9c6!important;background:#23544f!important}.hit:empty{background:radial-gradient(circle,#84f6ce 12%,#24524c 15%)!important}.sel{outline:2px solid #fff6b5;outline-offset:-2px;z-index:1}.wall,.port{position:absolute;transform:translate(-50%,-50%);border:none;padding:0;z-index:3}.wall{background:#ffdf8e;border-radius:3px;box-shadow:0 0 4px #38240c;pointer-events:none}.port{width:10%;height:10%;background:transparent;display:grid;place-items:center}.port:before{content:"＋";font:bold 5cqw/1.3 system-ui;color:#11232c;background:#83f5d5;border-radius:50%;width:65%;box-shadow:0 0 0 2px #142b33}.label{color:#b3c3cd;font-size:12px}#info{min-height:65px;margin:12px 0 7px;border-top:1px solid #394857;padding-top:9px;line-height:1.6}#buttons{display:flex;gap:6px}#buttons button{flex:1;min-height:43px;padding:7px 3px;font-weight:650}.go{background:#80e4ce;color:#102926;border:none}details{margin-top:12px;line-height:1.7;color:#cfdae0;font-size:13px}summary{cursor:pointer;padding:5px 0;color:#ebd5a2}#last{font-size:12px;color:#b7cad5;min-height:17px;margin-top:10px}dialog{background:#182733;color:white;border:1px solid #54616b;border-radius:15px}dialog::backdrop{background:#0009}
+
+/* Compact, one-screen play layout: game logic unchanged. */
+html,body{padding:0;margin:0;overscroll-behavior:none}
+body{font-size:13px;overflow-x:hidden}
+main{max-width:460px;padding:5px 8px 6px}
+header{margin:0 0 4px;gap:6px;min-height:31px}
+header>div:first-child{display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+header .controls{display:flex;align-items:center;gap:4px}
+h1{font-size:19px;letter-spacing:.08em}
+small{font-size:9px;letter-spacing:.04em}
+select,#helpBtn{padding:4px 6px;min-height:32px;font-size:12px}
+#helpBtn{width:34px;font-size:17px;font-weight:800}
+.row{gap:4px}
+.row>b{font-size:13px}
+#turn{font-size:12px;white-space:nowrap}
+#board{width:min(100%,320px);margin:5px auto;container-type:inline-size;box-shadow:0 0 0 2px #42515c}
+.cell{border-radius:3px}
+.label{font-size:10px;line-height:1.25;white-space:nowrap}
+#info{margin:4px 0 3px;padding:3px 0 0;min-height:34px;max-height:49px;line-height:1.25;font-size:12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#buttons{gap:4px}
+#buttons button{min-height:38px;padding:4px 3px;font-size:13px}
+#last{min-height:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:1.3}
+#helpDlg{width:min(92vw,420px);max-height:min(90dvh,640px);overflow:auto;padding:12px;text-align:left;line-height:1.45}
+#helpDlg header{position:sticky;top:0;background:#182733;z-index:1;padding:0 0 5px;margin:0}
+#helpDlg details{margin-top:8px;font-size:12px;line-height:1.5}
+#helpDlg p{margin:7px 0}
+#helpStatus,#helpLast{font-size:12px;margin:6px 0}
+@media(max-width:360px){#board{width:min(100%,280px)}}
+#last{display:none}
+@media(max-width:300px){small{display:none}.label{font-size:9px}#turn{font-size:11px}header{gap:3px}h1{font-size:17px}}
+</style><main><header><div><small>千響札　/　3.20</small><h1>迷宮</h1></div><div class=controls><select id=mode aria-label="対戦形式"><option>対 CPU</option><option>2人対戦</option></select><button id=helpBtn aria-label="遊び方・詳細">?</button></div></header>
+<div class=row><b class=blue id=a></b><span id=turn></span><b class=gold id=b></b></div><div id=board></div>
+<div class="row label"><span>◎ 呼吸点　━ 壁</span><span>● 青軍　■ 橙軍</span><span id=air></span></div>
+<div id=info aria-live=polite></div><div id=buttons></div><div id=last></div>
+<dialog id=helpDlg><header><b>遊び方・詳細</b><button id=closeHelp aria-label="閉じる">閉じる</button></header><div id=helpStatus></div><div id=helpLast></div><details><summary>遊び方と駒の能力</summary>青が先手。駒を選び、緑のマスで移動、敵駒でずらし、味方で合成。移動しないなら「待機」。壁は＋で設置し「手番終了」で確定。壁を置かずに終えてもよい。<p>壁のない上下左右の道をたどり、他の呼吸点に届かない呼吸点は消える。呼吸点がない区画の駒は消え、相手に1点。4点または敵全滅で勝ち。全呼吸点を消すと即負け。生きた2区画に両軍が分かれたら残存数で決着。同数なら閉じた側が負け。</p><div id=guide></div><p>合成は元の能力を一度だけ味方に渡す。駒は移動せず、能力も失わない。受け手は追加2つまで。駒の下の＋は追加能力数、・は譲渡済み。</p></details>
+<details><summary>試作の範囲・仮ルール</summary>Notion学校の正本ver.3.20の要約と修正記録を参照。初期配置は同軍の縦横距離の和を4以上とした点対称の試作配置。壁は行動駒の周囲で、先壁と双壁を組み合わせても計2枚まで。通常ずらしは前・左右へ1マス、斜めは空いた経路が片方あれば可。白駒の接近は縦横どちらも可と仮定。同時4点は手番側優先。硬直解消bは呼吸点4個以上・生存2区画・両軍同数で外周呼吸点間の四角形の16辺を開く暫定処理。F区間による硬直解消aは未実装。CPUは簡易版。閉じると局面は保存されません。</details>
+</dialog><dialog id=dlg><p>今の対局を終了して始め直す？</p><button id=no>戻る</button> <button class=go id=yes>始め直す</button></dialog></main><script>
+const $=id=>document.getElementById(id),N=['強打','八方','縦走','横走','双壁','先壁'],D=['前・左右へ1〜2マスずらす','斜めを含む八方向へ1マスずらす','縦2マスまで移動・直線接近','横2マスまで移動・直線接近','行動後に壁を2枚まで置ける','移動前と後に壁を各1枚置ける'],dirs=[1,-1,7,-7],x=i=>i%7,y=i=>Math.floor(i/7),dist=(i,j)=>Math.abs(x(i)-x(j))+Math.abs(y(i)-y(j)),edge=(i,j)=>Math.min(i,j)*50+Math.max(i,j),near=i=>dirs.map(d=>i+d).filter(j=>j>=0&&j<49&&dist(i,j)==1),pos=i=>'('+ (x(i)+1)+','+(y(i)+1)+')',copy=v=>JSON.parse(JSON.stringify(v)),get=(s,i)=>s.p.find(p=>p.i===i),open=(s,i)=>near(i).filter(j=>!s.w.includes(edge(i,j))),has=(p,k)=>p.k.includes(k),team=['青','橙']
+$('guide').innerHTML=N.map((n,i)=>'<b>'+n+'</b>　'+D[i]).join('<br>')
+let s,h=[],id,phase,target,quota,duo=false,timer,locked,log
+function init(){
+ clearTimeout(timer);locked=false;h=[];s={p:[],w:[],r:[8,12,24,36,40],dead:[],pts:[0,0],t:0,n:1,msg:'',end:''}
+ ;[17,5,21,33,44,1].forEach((i,k)=>[0,1].forEach(t=>s.p.push({i:t?48-i:i,t,k:[k],used:false})))
+ start()
+}
+function start(){id=-1;phase='pick';target=null;log='';render()}
+function actions(s,p){
+ let a=[{to:p.i,type:'待機'}],i=p.i
+ function land(j,far){
+ let q=get(s,j)
+ if(!q)a.push({to:j,type:'移動'})
+ else if(q.t===p.t){if(!p.used&&p.k.length===1&&q.k.length<3&&!has(q,p.k[0]))a.push({to:j,type:'合成'})}
+ else if(!far||has(p,2)||has(p,3)){
+ let from=far?(i+j)/2:i,opts=[]
+ for(let z of open(s,j)){
+ if(z===from||get(s,z))continue
+ opts.push(z)
+ let u=2*z-j
+ if(has(p,0)&&open(s,z).includes(u)&&!get(s,u))opts.push(u)
+ }
+ if(has(p,1))for(let dx of [-1,1])for(let dy of [-7,7]){
+ let z=j+dx+dy
+ if([j+dx,j+dy].some(m=>open(s,j).includes(m)&&!get(s,m)&&open(s,m).includes(z))&&!get(s,z))opts.push(z)
+ }
+ if(opts.length)a.push({to:j,type:'ずらし',from,opts:[...new Set(opts)]})
+ }}
+ for(let j of open(s,i)){
+ land(j,false)
+ let z=2*j-i
+ if(get(s,j)||!open(s,j).includes(z))continue
+ if(has(p,Math.abs(i-j)==7?2:3)||(get(s,z)?.t===1-p.t&&(has(p,2)||has(p,3))))land(z,true)
+ }
+ return a
+}
+function apply(s,p,a,z){
+ let q=get(s,a.to),desc=N[p.k[0]]+pos(p.i)+' '+a.type
+ if(a.type==='合成'){q.k.push(p.k[0]);p.used=true}
+ if(a.type==='移動')p.i=a.to
+ if(a.opts){p.i=a.from;q.i=z}
+ return desc+(a.to===p.i&&a.type==='待機'?'':pos(a.to))+(a.opts?'→'+pos(z):'')
+}
+function resolve(s,msg){
+ let seen=new Set,groups=[],t=s.t
+ for(let i=0;i<49;i++)if(!seen.has(i)){
+ let g=[i];seen.add(i)
+ for(let j of g)for(let k of open(s,j))if(!seen.has(k)){seen.add(k);g.push(k)}
+ groups.push(g)}
+ let live=groups.filter(g=>s.r.filter(i=>g.includes(i)).length>=2)
+ s.dead=groups.filter(g=>!live.includes(g)).flat();s.r=s.r.filter(i=>!s.dead.includes(i))
+ let win=(u,m)=>s.end=team[u]+'軍の勝利 · '+m
+ if(!s.r.length)win(1-t,'全呼吸点の分断')
+ else{
+ s.p=s.p.filter(p=>{if(!s.dead.includes(p.i))return true;s.pts[1-p.t]++;msg+=' ／ '+N[p.k[0]]+'消滅';return false})
+ let count=u=>s.p.filter(p=>p.t===u).length
+ for(let u of [t,1-t])if(s.pts[u]>=4||!count(1-u)){win(u,'通常勝利');break}
+ if(!s.end&&live.length===2){
+ if(live.every(g=>new Set(s.p.filter(p=>g.includes(p.i)).map(p=>p.t)).size<=1))win(count(t)>count(1-t)?t:1-t,count(t)===count(1-t)?'逃亡':'封殺')
+ else if(count(t)===count(1-t)&&s.r.length>=4){
+ let old=s.w.length;s.w=s.w.filter(e=>{let i=Math.floor(e/50),j=e%50;return !(j-i===1?[1,5].includes(y(i))&&x(i)>=1&&x(i)<5:[1,5].includes(x(i))&&y(i)>=1&&y(i)<5)})
+ if(old>s.w.length){msg+=' ／ 硬直解消';let reach=new Set(s.r);for(let j of reach)for(let k of open(s,j))reach.add(k);s.dead=s.dead.filter(j=>!reach.has(j))}
+ }}
+ }
+ s.msg=team[t]+' · '+msg;s.n++;s.t=1-t
+}
+
+function cpu(){
+ let best=-Infinity,next
+ for(let [m,pc] of s.p.entries())if(pc.t===1){
+ for(let pre of [null,...(has(pc,5)?open(s,pc.i):[])]){
+ let base=copy(s);if(pre!==null)base.w.push(edge(pc.i,pre))
+ for(let a of actions(base,pc))for(let z of a.opts||[null]){
+ let v=copy(base),p=v.p[m],desc=apply(v,p,a,z),doors=open(v,p.i),sets=[[],...doors.map(j=>[j])]
+ if(has(p,4)&&pre===null)doors.forEach((j,i)=>doors.slice(i+1).forEach(k=>sets.push([j,k])))
+ for(let walls of sets){
+ let w=copy(v);walls.forEach(j=>w.w.push(edge(p.i,j)));resolve(w,desc+' ／ 壁'+(w.w.length-s.w.length))
+ let score=w.end?(w.end.startsWith('橙')?1e6:-1e6):0
+ score+=(w.pts[1]-w.pts[0])*1000+Math.random()*2+(a.opts?6:0)+walls.length*1.3
+ for(let q of w.p){let exits=open(w,q.i).length;score+=(q.t?1:-1)*(q.k.length*4-[50,15,4,1,0][exits])}
+ score-=Math.min(...w.p.filter(q=>!q.t).map(q=>dist(p.i,q.i)),12)*1.2
+ if(score>best){best=score;next=w}
+ }}}}
+ s=next;locked=false;start()
+}
+function commit(){
+ resolve(s,log+' ／ 壁'+(s.w.length-h.at(-1).w.length))
+ if(!duo&&!s.end){locked=true;timer=setTimeout(cpu,440)}
+ start()
+}
+function back(){clearTimeout(timer);locked=false;s=h.pop();start()}
+function render(){
+ let p=s.p[id],list=p&&phase==='act'?actions(s,p):[],tiles=phase==='push'?target.opts:list.slice(1).map(a=>a.to),board=$('board')
+ board.innerHTML='';$('buttons').innerHTML=''
+ $('a').textContent='青　'+s.pts[0]+' / 4';$('b').textContent=s.pts[1]+' / 4　橙';$('turn').textContent=s.end?'終局':'第'+s.n+'手 · '+team[s.t]+'の番';$('last').textContent=s.msg||'初手の例　右上の青い「八方」→ 左隣の「双壁」';$('air').textContent='呼吸点 '+s.r.length+' / 5'
+ function btn(name,fn,go=false,off=false){let b=document.createElement('button');b.textContent=name;b.onclick=fn;b.disabled=off;b.className=go?'go':'';$('buttons').append(b)}
+ function act(a,z){log=apply(s,p,a,z);quota=has(p,4)&&s.w.length===h.at(-1).w.length?2:1;phase='wall';render()}
+ function choose(q){if(id<0)h.push(copy(s));id=s.p.indexOf(q);phase=has(q,5)?'pre':'act';render()}
+ for(let i=0;i<49;i++){
+ let q=get(s,i),b=document.createElement('button'),hit=tiles.includes(i)
+ b.className='cell'+(s.r.includes(i)?' air':'')+(s.dead.includes(i)?' dead':'')+(hit?' hit':'')+(q&&p===q?' sel':'')
+ b.setAttribute('aria-label',pos(i)+(q?team[q.t]+q.k.map(k=>N[k]).join('・'):'')+(hit?' 選択可':''))
+ if(q)b.innerHTML='<span class="man p'+q.t+'">'+N[q.k[0]]+'<i style="--c:'+['#be334a','#fff','#182331'][q.k[0]>>1]+'"></i><em>'+(q.k.length>1?'+'+(q.k.length-1):'')+(q.used?'・':'')+'</em></span>'
+ b.onclick=()=>{
+ if(locked||s.end)return
+ if(hit){
+ if(phase==='push')return act(target,i)
+ let a=list.find(a=>a.to===i)
+ if(a.opts){target=a;phase='push';render()}else act(a)
+ }else if(q&&q.t===s.t&&phase==='pick')choose(q)
+ else if(q===p&&p&&phase==='act')act(list[0])
+ };board.append(b)
+ }
+ function line(i,j,port){
+ let e=document.createElement(port?'button':'div');e.className=port?'port':'wall';let vert=y(i)===y(j)
+ e.style.cssText='left:'+((x(i)+x(j)+1)*50/7)+'%;top:'+((y(i)+y(j)+1)*50/7)+'%;'+(port?'':vert?'width:1.5%;height:14%':'height:1.5%;width:14%')
+ if(port){e.setAttribute('aria-label','壁を置く '+pos(j)+'側');e.onclick=()=>{s.w.push(edge(i,j));if(phase==='pre')phase='act';else quota--;render()}}
+ board.append(e)
+ }
+ for(let e of s.w)line(Math.floor(e/50),e%50,false)
+ let doors=p?open(s,p.i):[]
+ if(phase==='pre'||phase==='wall'&&quota>0)doors.forEach(j=>line(p.i,j,true))
+ let hint=locked?'橙軍が考えています…':s.end||'自分の駒を選んでください。'
+ if(p)hint='<b>'+p.k.map(k=>N[k]).join('＋')+'</b>　'+({act:p.k.map(k=>D[k]).join(' ／ ')+'<br>緑の枠を選択。敵ならずらし、味方なら合成。',push:'相手をずらす先を選んでください。',pre:'移動前に＋で壁を1枚置けます。',wall:log+'<br>'+(quota&&doors.length?'＋で壁をあと'+Math.min(quota,doors.length)+'枚まで置けます。':'壁の設置は終了。')})[phase]
+ $('info').innerHTML=hint
+ if(!p){btn('一手戻す',back,false,!h.length);btn('新しい対局',()=>$('dlg').showModal(),!!s.end)}
+ else{
+ btn('選び直す',back)
+ if(phase==='act')btn('待機',()=>act(list[0]),true)
+ if(phase==='pre')btn('置かずに進む',()=>{phase='act';render()},true)
+ if(phase==='push')btn('戻る',()=>{phase='act';render()})
+ if(phase==='wall')btn('手番終了',commit,true)
+ }
+}
+$('mode').onchange=()=>{if(s.n>1||id>=0)$('dlg').showModal();else{duo=!!$('mode').selectedIndex;init()}}
+$('no').onclick=()=>{$('mode').selectedIndex=+duo;$('dlg').close()}
+$('dlg').oncancel=()=>{$('mode').selectedIndex=+duo}
+$('yes').onclick=()=>{$('dlg').close();duo=!!$('mode').selectedIndex;init()}
+$('helpBtn').onclick=()=>{$('helpStatus').innerHTML=$('info').innerHTML;$('helpLast').textContent=$('last').textContent;$('helpDlg').showModal()}
+$('closeHelp').onclick=()=>$('helpDlg').close()
+init()
+</script></html>
